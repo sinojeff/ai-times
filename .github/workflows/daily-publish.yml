@@ -1,0 +1,88 @@
+name: Daily AI Times Publish
+
+on:
+  schedule:
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Date to publish (YYYY-MM-DD, leave blank for today)"
+        required: false
+        default: ""
+
+jobs:
+  publish-general:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Publish — AI For All
+        run: |
+          curl -sf -X POST "${{ secrets.SITE_URL }}/api/daily-run" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            -d '{"persona":"general","date":"${{ github.event.inputs.date }}"}' \
+            --max-time 500 | tee /tmp/result.json
+          grep -q '"success":true' /tmp/result.json && echo "✅ general done" || (echo "❌ general failed" && exit 1)
+
+  publish-silver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: publish-general
+    steps:
+      - name: Publish — AI Silver (50+)
+        run: |
+          curl -sf -X POST "${{ secrets.SITE_URL }}/api/daily-run" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            -d '{"persona":"silver","date":"${{ github.event.inputs.date }}"}' \
+            --max-time 500 | tee /tmp/result.json
+          grep -q '"success":true' /tmp/result.json && echo "✅ silver done" || (echo "❌ silver failed" && exit 1)
+
+  publish-genz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: publish-silver
+    steps:
+      - name: Publish — AI Gen-Z
+        run: |
+          curl -sf -X POST "${{ secrets.SITE_URL }}/api/daily-run" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            -d '{"persona":"genz","date":"${{ github.event.inputs.date }}"}' \
+            --max-time 500 | tee /tmp/result.json
+          grep -q '"success":true' /tmp/result.json && echo "✅ genz done" || (echo "❌ genz failed" && exit 1)
+
+  publish-prime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: publish-genz
+    steps:
+      - name: Publish — AI Prime
+        run: |
+          curl -sf -X POST "${{ secrets.SITE_URL }}/api/daily-run" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            -d '{"persona":"prime","date":"${{ github.event.inputs.date }}"}' \
+            --max-time 500 | tee /tmp/result.json
+          grep -q '"success":true' /tmp/result.json && echo "✅ prime done" || (echo "❌ prime failed" && exit 1)
+
+  publish-geek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: publish-prime
+    steps:
+      - name: Publish — AI Geek
+        run: |
+          curl -sf -X POST "${{ secrets.SITE_URL }}/api/daily-run" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            -d '{"persona":"geek","date":"${{ github.event.inputs.date }}"}' \
+            --max-time 500 | tee /tmp/result.json
+          grep -q '"success":true' /tmp/result.json && echo "✅ geek done" || (echo "❌ geek failed" && exit 1)
+
+  notify-done:
+    runs-on: ubuntu-latest
+    needs: [publish-general, publish-silver, publish-genz, publish-prime, publish-geek]
+    steps:
+      - name: All editions published
+        run: echo "🗞 AI Times — all 5 personas × 6 languages published successfully!"
